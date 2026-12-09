@@ -21,7 +21,14 @@ public class DigitSum {
      * @return the sum of its decimal digits
      */
     public static int digitSum(int n) {
-        // TODO: complete
-        return 0;
+        // Work with a non-positive value so Integer.MIN_VALUE (whose absolute
+        // value does not fit in an int) is handled correctly too.
+        int remaining = n > 0 ? -n : n;
+        int sum = 0;
+        while (remaining != 0) {
+            sum -= remaining % 10;
+            remaining /= 10;
+        }
+        return sum;
     }
 }
