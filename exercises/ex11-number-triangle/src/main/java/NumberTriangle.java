@@ -103,13 +103,11 @@ public class NumberTriangle {
    * @return the root value at the location indicated by path
    */
   public int retrieve(String path) {
-    // TODO: walk the path one character at a time, starting from this object.
-    //       For each character, move to the left child (if it is 'l') or the
-    //       right child (if it is 'r'). When the path runs out, return the root
-    //       value of wherever you ended up. An empty path means "stay here".
-    //       Hint: String#charAt(int) and String#length() are all you need for the
-    //       iterative version; a recursive version can use String#substring(1).
-    return 0;
+    NumberTriangle current = this;
+    for (int i = 0; i < path.length(); i++) {
+      current = path.charAt(i) == 'l' ? current.left : current.right;
+    }
+    return current.root;
   }
 
   /**
@@ -165,32 +163,59 @@ public class NumberTriangle {
     // Open the file and get a BufferedReader object, whose methods are convenient
     // to work with when reading a file line by line. See the file-reading section
     // of the "APIs, JSON, and Files" chapter.
-    BufferedReader br = Files.newBufferedReader(Path.of(fname));
+    try (BufferedReader br = Files.newBufferedReader(Path.of(fname))) {
+      // The row of NumberTriangle objects built on the previous iteration.
+      NumberTriangle[] previousRow = null;
 
-    // TODO: define any variables that you want to use to keep track of things
-    //       between iterations of the loop below (for example, the row of
-    //       NumberTriangle objects that you built on the previous iteration).
+      // We need to return the top of the NumberTriangle, so here is a variable for it.
+      NumberTriangle top = null;
 
-    // We need to return the top of the NumberTriangle, so here is a variable for it.
-    NumberTriangle top = null;
-
-    String line = br.readLine();
-    while (line != null) {
-
-      // Remove this line when you are done; it is here so that the starter code
-      // prints the contents of the file when you run it.
-      System.out.println(line);
-
-      // TODO: process the line. Splitting it on spaces gives you the numbers in
-      //       this row; make a NumberTriangle for each one, then wire this row up
-      //       as the children of the previous row. Remember the aliasing: the
-      //       right child of one node is the left child of the next node over.
-
-      // read the next line
-      line = br.readLine();
+      String line = br.readLine();
+      while (line != null) {
+        line = line.trim();
+        if (!line.isEmpty()) {
+          NumberTriangle[] currentRow = parseRow(line);
+          if (previousRow == null) {
+            top = currentRow[0];
+          } else {
+            linkRows(previousRow, currentRow);
+          }
+          previousRow = currentRow;
+        }
+        line = br.readLine();
+      }
+      return top;
     }
-    br.close();
-    return top;
+  }
+
+  /**
+   * Builds one NumberTriangle per space-separated number on a line.
+   *
+   * @param line a non-empty line of space-separated integers
+   * @return the new NumberTriangle objects, in left-to-right order
+   */
+  private static NumberTriangle[] parseRow(String line) {
+    String[] tokens = line.split("\\s+");
+    NumberTriangle[] row = new NumberTriangle[tokens.length];
+    for (int i = 0; i < tokens.length; i++) {
+      row[i] = new NumberTriangle(Integer.parseInt(tokens[i]));
+    }
+    return row;
+  }
+
+  /**
+   * Makes {@code lower} the children of {@code upper}. Node {@code i} of the upper
+   * row gets {@code lower[i]} as its left child and {@code lower[i + 1]} as its
+   * right child, so neighbouring upper nodes share the node between them.
+   *
+   * @param upper a row of nodes
+   * @param lower the row beneath it, one node longer than upper
+   */
+  private static void linkRows(NumberTriangle[] upper, NumberTriangle[] lower) {
+    for (int i = 0; i < upper.length; i++) {
+      upper[i].setLeft(lower[i]);
+      upper[i].setRight(lower[i + 1]);
+    }
   }
 
   /**
