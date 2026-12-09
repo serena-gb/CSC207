@@ -27,19 +27,101 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Design notes:
+' - Only some items can be borrowed, so borrowing lives in the Borrowable
+'   interface. ReferenceItem extends Item but never realizes it, so the type
+'   system rules out borrowing a reference-only item.
+' - Book and DVD differ only in their loan period. They share all loan and
+'   hold state through BorrowableItem and each just reports its own period.
+' - Member and Librarian both log in to the system, so they share an abstract
+'   User. (The spec only says members log in; librarians need to as well to
+'   add items, which is an assumption worth confirming.)
+' - A borrowable item knows whether it is on loan (its current Loan) and keeps
+'   its queue of Holds, because the item is what everyone looks up when it is
+'   returned or when someone asks to place a hold.
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+interface Borrowable {
+  + getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + borrow(member : Member) : Loan
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+abstract class BorrowableItem {
+  - currentLoan : Loan
+  - holds : List<Hold>
+  + {abstract} getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + borrow(member : Member) : Loan
+  + returnItem() : void
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class Book {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add the arrows between all of your types.
+class DVD {
+  + getLoanPeriodDays() : int
+}
+
+class ReferenceItem {
+}
+
+class Catalogue {
+  - items : Map<String, Item>
+  + addItem(item : Item) : void
+  + findByCatalogueNumber(catalogueNumber : String) : Item
+}
+
+abstract class User {
+  - loginId : String
+  + getLoginId() : String
+  + logIn(password : String) : boolean
+}
+
+class Member {
+  - lateFee : double
+  + getMemberNumber() : String
+  + getLateFee() : double
+  + clearLateFee() : void
+}
+
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Loan {
+  - item : BorrowableItem
+  - borrower : Member
+  - dueDate : LocalDate
+  + getDueDate() : LocalDate
+  + isOverdue(today : LocalDate) : boolean
+}
+
+class Hold {
+  - item : BorrowableItem
+  - member : Member
+  - placedOn : LocalDate
+  + getMember() : Member
+}
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceItem
+Borrowable <|.. BorrowableItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+User <|-- Member
+User <|-- Librarian
+
+Catalogue o--> "*" Item
+BorrowableItem --> "0..1" Loan : currentLoan
+BorrowableItem o--> "*" Hold : holds
+Loan --> "1" Member : borrower
+Hold --> "1" Member : placed by
+Librarian ..> Catalogue : adds items to
+Librarian ..> Member : waives late fee of
 
 @enduml
